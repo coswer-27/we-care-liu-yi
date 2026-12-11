@@ -1,4 +1,5 @@
 import { decodePolyline, drawMap, navigateToLink } from "./map.js";
+import { articleArt, cardArt, placeArt } from "./illustrations.js";
 
 const API_BASE =
   window.location.port === "5173" ? "http://localhost:4000/api" : `${window.location.origin}/api`;
@@ -43,6 +44,35 @@ function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
   );
+}
+
+/**
+ * 照片框。照片載入失敗（例如還沒放檔案）時，會自動換成 illustrations.js 的向量插畫，
+ * 所以素材可以一張一張補，不會出現破圖。
+ */
+function artFigure(file, fallback, alt = "", eager = false) {
+  const src = `images/${encodeURIComponent(file)}`;
+  return `
+    <div class="art-frame">
+      <img src="${esc(src)}" alt="${esc(alt)}" data-art-fallback="${esc(fallback)}"
+           loading="${eager ? "eager" : "lazy"}" decoding="async" />
+    </div>`;
+}
+
+const FALLBACK_ART = { card: cardArt, article: articleArt, place: placeArt };
+
+function bindArtFallbacks() {
+  $$("img[data-art-fallback]").forEach((img) => {
+    img.addEventListener(
+      "error",
+      () => {
+        const [kind, key] = img.dataset.artFallback.split(":");
+        const frame = img.closest(".art-frame");
+        if (frame) frame.innerHTML = (FALLBACK_ART[kind] || placeArt)(key);
+      },
+      { once: true }
+    );
+  });
 }
 
 async function api(path, options = {}) {
@@ -207,10 +237,15 @@ function homePage() {
   const highlights = places.filter((p) => p.category !== "port").slice(0, 6);
 
   return `
-    <section class="hero">
+    <section class="hero-banner">
+      <img src="images/banner.jpg" alt="一起減碳・守護小琉球：小琉球花瓶岩海岸與悠游的綠蠵龜"
+           width="1600" height="700" fetchpriority="high" decoding="async" />
+      <h1 class="sr-only">一起減碳 · 守護小琉球</h1>
+    </section>
+
+    <section class="hero-intro">
       <div class="hero-copy">
         <p class="eyebrow">低碳旅遊 × 海洋保育 × 永續未來</p>
-        <h1>一起減碳 · 守護小琉球</h1>
         <p class="lede">
           開始規劃低碳路線、支持在地永續店家、計算你的碳足跡，
           每一次選擇都變成海龜的生命值，一起完成海龜養成計畫。
@@ -235,34 +270,46 @@ function homePage() {
 
     <section class="feature-grid">
       <a class="feature-card" href="#/travel">
-        <span class="feature-icon" aria-hidden="true">🌱</span>
-        <h2>碳足跡計算</h2>
-        <p>選擇起訖點與交通方式，估算旅程排碳與可獲得的減碳點數。</p>
+        ${artFigure("card-carbon.jpg", "card:carbon", "", true)}
+        <div class="feature-body">
+          <h2>碳足跡計算</h2>
+          <p>選擇起訖點與交通方式，估算旅程排碳與可獲得的減碳點數。</p>
+        </div>
       </a>
       <a class="feature-card" href="#/turtle">
-        <span class="feature-icon" aria-hidden="true">🐢</span>
-        <h2>海龜養成計畫</h2>
-        <p>把減碳行動轉換成海龜生命值，一起陪牠從龜蛋長成成龜。</p>
+        ${artFigure("card-turtle.jpg", "card:turtle", "", true)}
+        <div class="feature-body">
+          <h2>海龜養成計畫</h2>
+          <p>把減碳行動轉換成海龜生命值，一起陪牠從龜蛋長成成龜。</p>
+        </div>
       </a>
       <a class="feature-card" href="#/actions">
-        <span class="feature-icon" aria-hidden="true">♻️</span>
-        <h2>減塑行動指南</h2>
-        <p>咕咕碗、琉行杯租借地圖與每日減塑行動打卡。</p>
+        ${artFigure("card-plastic.jpg", "card:plastic")}
+        <div class="feature-body">
+          <h2>減塑行動指南</h2>
+          <p>咕咕碗、琉行杯租借地圖與每日減塑行動打卡。</p>
+        </div>
       </a>
       <a class="feature-card" href="#/travel">
-        <span class="feature-icon" aria-hidden="true">🚲</span>
-        <h2>低碳路線規劃</h2>
-        <p>精選路線可直接套用，也能自訂點位數量規劃專屬行程。</p>
+        ${artFigure("card-route.jpg", "card:route")}
+        <div class="feature-body">
+          <h2>低碳路線規劃</h2>
+          <p>精選路線可直接套用，也能自訂點位數量規劃專屬行程。</p>
+        </div>
       </a>
       <a class="feature-card" href="#/actions">
-        <span class="feature-icon" aria-hidden="true">🏪</span>
-        <h2>在地小農店家</h2>
-        <p>農會、在地食品與漁產加工店家，用消費支持在地永續。</p>
+        ${artFigure("card-shop.jpg", "card:shop")}
+        <div class="feature-body">
+          <h2>在地小農店家</h2>
+          <p>農會、在地食品與漁產加工店家，用消費支持在地永續。</p>
+        </div>
       </a>
       <a class="feature-card" href="#/news">
-        <span class="feature-icon" aria-hidden="true">📖</span>
-        <h2>最新消息與環境教育</h2>
-        <p>海龜保育、潮間帶管理與減塑政策的最新報導。</p>
+        ${artFigure("card-news.jpg", "card:news")}
+        <div class="feature-body">
+          <h2>最新消息與環境教育</h2>
+          <p>海龜保育、潮間帶管理與減塑政策的最新報導。</p>
+        </div>
       </a>
     </section>
 
@@ -276,9 +323,12 @@ function homePage() {
           .map(
             (place) => `
               <article class="place-card">
-                <span class="place-emoji" aria-hidden="true">${esc(place.emoji)}</span>
-                <strong>${esc(place.name)}</strong>
-                <p>${esc(place.description)}</p>
+                <div class="art-frame">${placeArt(place.category)}</div>
+                <div class="place-body">
+                  <span class="place-emoji" aria-hidden="true">${esc(place.emoji)}</span>
+                  <strong>${esc(place.name)}</strong>
+                  <p>${esc(place.description)}</p>
+                </div>
               </article>`
           )
           .join("")}
@@ -598,6 +648,7 @@ function turtleDashboard(data) {
 function articleCard(article) {
   return `
     <article class="article-card">
+      ${artFigure(`news-${article.category}.jpg`, `article:${article.category}`)}
       <span class="badge">${esc(article.category)}</span>
       <strong>${esc(article.title)}</strong>
       <p>${esc(article.summary)}</p>
@@ -1009,6 +1060,7 @@ async function render() {
   });
   document.body.classList.remove("nav-open");
   $("#navToggle").setAttribute("aria-expanded", "false");
+  bindArtFallbacks();
 
   if (route === "/travel") {
     bindCarbonForm();

@@ -5,3 +5,6 @@ Thumbs.db
 backend/data/*.db
 backend/data/*.db-*
 tmp/
+
+# 圖片原始檔（未壓縮），保留在本機備份用，不進版控也不部署
+image-originals/
