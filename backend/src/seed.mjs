@@ -43,14 +43,29 @@ const SHOPS = [
   { name: "蜜仔蕃薯糖", category: "farm", type: "🍠 地方特產", description: "白沙觀光港內的地方特產店，也是琉行杯的合作店家。", address: "屏東縣琉球鄉白沙觀光港 4 號商店", phone: "", hours: "08:00–18:00", lat: 22.35230, lng: 120.38430, tags: "地方特產,在地食品,琉行杯合作" },
   { name: "龍興行", category: "farm", type: "🐟 在地海產", description: "在地食品與海產，販售島上與周邊海域的漁產加工品。", address: "屏東縣琉球鄉（詳細地址待補）", phone: "", hours: "", lat: 22.35180, lng: 120.38270, tags: "在地海產,在地食品" },
 
+  // 咕咕碗（環保餐盒）租借點。可甲地借、乙地還。
   { name: "咕咕碗租借站 — 白沙尾遊客中心", category: "bowl", type: "環保餐盒租借", description: "上島第一站即可借用環保餐盒，離島前歸還。", address: "屏東縣琉球鄉白沙尾觀光港旁", phone: "", hours: "08:00–17:00", lat: 22.35245, lng: 120.38420, tags: "環保餐盒,甲地借乙地還,免押金" },
-  { name: "咕咕碗租借站 — 三民老街", category: "bowl", type: "環保餐盒租借", description: "老街小吃最密集的租借點，買小吃前先借碗。", address: "屏東縣琉球鄉三民路", phone: "", hours: "10:00–21:00", lat: 22.34999, lng: 120.38635, tags: "環保餐盒,減少一次性餐具" },
-  { name: "咕咕碗租借站 — 中山路商圈", category: "bowl", type: "環保餐盒租借", description: "鄰近農會與便利商店，適合外帶正餐。", address: "屏東縣琉球鄉中山路", phone: "", hours: "09:00–20:00", lat: 22.35190, lng: 120.38210, tags: "環保餐盒,外帶,減塑" },
+  { name: "咕咕碗租借站 — 觀光港路小吃街", category: "bowl", type: "環保餐盒租借", description: "港邊小吃最密集的路段，買炸物前先借碗。", address: "屏東縣琉球鄉觀光港路", phone: "", hours: "09:00–20:00", lat: 22.35094, lng: 120.38496, tags: "環保餐盒,小吃,減塑" },
+  { name: "咕咕碗租借站 — 三民老街", category: "bowl", type: "環保餐盒租借", description: "老街店家最密集的租借點，外帶正餐很方便。", address: "屏東縣琉球鄉三民路", phone: "", hours: "10:00–21:00", lat: 22.34999, lng: 120.38635, tags: "環保餐盒,減少一次性餐具" },
+  { name: "咕咕碗租借站 — 中山路商圈", category: "bowl", type: "環保餐盒租借", description: "鄰近農會與便利商店，適合採買後外帶。", address: "屏東縣琉球鄉中山路", phone: "", hours: "09:00–20:00", lat: 22.35190, lng: 120.38210, tags: "環保餐盒,外帶,減塑" },
+  { name: "咕咕碗租借站 — 民生路", category: "bowl", type: "環保餐盒租借", description: "早餐時段的借碗點，省下一個免洗餐盒。", address: "屏東縣琉球鄉民生路", phone: "", hours: "06:30–13:00", lat: 22.35150, lng: 120.38030, tags: "環保餐盒,早餐,減塑" },
+  { name: "咕咕碗租借站 — 水仙宮周邊", category: "bowl", type: "環保餐盒租借", description: "本福村生活圈的據點，鄰近民生路商家。", address: "屏東縣琉球鄉民生路（水仙宮周邊）", phone: "", hours: "08:00–18:00", lat: 22.35316, lng: 120.38232, tags: "環保餐盒,在地生活圈" },
+  { name: "咕咕碗租借站 — 本漁路", category: "bowl", type: "環保餐盒租借", description: "漁埕尾一帶的租借點，適合在地小吃外帶。", address: "屏東縣琉球鄉本漁路", phone: "", hours: "10:00–19:00", lat: 22.34836, lng: 120.38617, tags: "環保餐盒,在地小吃" },
+  { name: "咕咕碗租借站 — 三隆宮周邊", category: "bowl", type: "環保餐盒租借", description: "島上信仰中心旁，廟口小吃的借碗站。", address: "屏東縣琉球鄉中山路（三隆宮周邊）", phone: "", hours: "08:00–18:00", lat: 22.34686, lng: 120.37689, tags: "環保餐盒,廟口小吃" },
+  { name: "咕咕碗租借站 — 碧雲寺周邊", category: "bowl", type: "環保餐盒租借", description: "大福村生活圈的據點，環島途中可順路借還。", address: "屏東縣琉球鄉和平路（碧雲寺周邊）", phone: "", hours: "08:00–17:30", lat: 22.33806, lng: 120.36982, tags: "環保餐盒,環島順路" },
+  { name: "咕咕碗租借站 — 大福漁港候船室", category: "bowl", type: "環保餐盒租借", description: "鹽琉線旅客的借還點，離島前在這裡歸還。", address: "屏東縣琉球鄉大福漁港", phone: "", hours: "07:00–18:00", lat: 22.33430, lng: 120.37450, tags: "環保餐盒,甲地借乙地還,碼頭" },
 
-  { name: "琉行杯租借點 — 白沙尾港前", category: "cup", type: "環保杯租借", description: "全島超過 80 處租借點之一，可甲地借乙地還。", address: "屏東縣琉球鄉白沙尾觀光港", phone: "", hours: "08:00–18:00", lat: 22.35258, lng: 120.38452, tags: "琉行杯,共享,甲借乙還" },
+  // 琉行杯（循環飲料杯）租借點。全島實際超過 80 處，以下為各生活圈的代表點位。
+  { name: "琉行杯租借點 — 白沙尾港前", category: "cup", type: "環保杯租借", description: "下船第一個借杯點，可甲地借、乙地還。", address: "屏東縣琉球鄉白沙尾觀光港", phone: "", hours: "08:00–18:00", lat: 22.35258, lng: 120.38452, tags: "琉行杯,共享,甲借乙還" },
+  { name: "琉行杯租借點 — 觀光港路商店", category: "cup", type: "環保杯租借", description: "港邊商店街的合作店家，借完杯子直接逛老街。", address: "屏東縣琉球鄉觀光港路", phone: "", hours: "09:00–20:00", lat: 22.35094, lng: 120.38496, tags: "琉行杯,商店街" },
   { name: "琉行杯租借點 — 三民路飲料店", category: "cup", type: "環保杯租借", description: "配合店家提供自備杯折扣，減少一次性飲料杯。", address: "屏東縣琉球鄉三民路", phone: "", hours: "10:00–21:00", lat: 22.34960, lng: 120.38690, tags: "琉行杯,自備杯折扣" },
   { name: "琉行杯租借點 — 中山路咖啡館", category: "cup", type: "環保杯租借", description: "借杯買飲料享折扣的合作店家。", address: "屏東縣琉球鄉中山路", phone: "", hours: "09:00–18:00", lat: 22.35225, lng: 120.38255, tags: "琉行杯,咖啡,減塑" },
+  { name: "琉行杯租借點 — 民生路早餐店", category: "cup", type: "環保杯租借", description: "早餐飲料改用循環杯，一天從減塑開始。", address: "屏東縣琉球鄉民生路", phone: "", hours: "06:30–13:00", lat: 22.35161, lng: 120.38018, tags: "琉行杯,早餐" },
+  { name: "琉行杯租借點 — 民族路商店", category: "cup", type: "環保杯租借", description: "本福村生活圈的借還點，居民與遊客都適用。", address: "屏東縣琉球鄉民族路", phone: "", hours: "08:00–19:00", lat: 22.35196, lng: 120.37884, tags: "琉行杯,在地生活圈" },
+  { name: "琉行杯租借點 — 行政路（鄉公所周邊）", category: "cup", type: "環保杯租借", description: "鄰近鄉公所與旅遊資訊站，洽公順路借還。", address: "屏東縣琉球鄉行政路", phone: "", hours: "08:00–17:00", lat: 22.34920, lng: 120.38282, tags: "琉行杯,旅遊資訊站" },
+  { name: "琉行杯租借點 — 本漁路商圈", category: "cup", type: "環保杯租借", description: "漁埕尾一帶的合作店家，靠近龍蝦洞路線。", address: "屏東縣琉球鄉本漁路", phone: "", hours: "10:00–19:00", lat: 22.34836, lng: 120.38617, tags: "琉行杯,東岸路線" },
   { name: "琉行杯租借點 — 美人洞商店", category: "cup", type: "環保杯租借", description: "景點旁補水與借杯站，減少寶特瓶。", address: "屏東縣琉球鄉美人洞園區", phone: "", hours: "08:00–17:30", lat: 22.35330, lng: 120.37270, tags: "琉行杯,飲水補給" },
+  { name: "琉行杯租借點 — 大福漁港候船室", category: "cup", type: "環保杯租借", description: "鹽琉線旅客的借還點，離島前記得歸還。", address: "屏東縣琉球鄉大福漁港", phone: "", hours: "07:00–18:00", lat: 22.33430, lng: 120.37450, tags: "琉行杯,甲借乙還,碼頭" },
 
   { name: "電動機車租借 — 白沙尾港站", category: "ev", type: "綠色運具", description: "下船即可租借電動機車，島上設有多處充電站。", address: "屏東縣琉球鄉白沙尾觀光港", phone: "", hours: "07:30–18:30", lat: 22.35240, lng: 120.38390, tags: "電動機車,APP 租借,低碳運具" },
   { name: "電動機車充電站 — 美人洞", category: "ev", type: "充電站", description: "景點旁快充站，約 10 分鐘可補充里程。", address: "屏東縣琉球鄉美人洞園區", phone: "", hours: "24 小時", lat: 22.35340, lng: 120.37230, tags: "快充,電動機車" },
@@ -71,6 +86,30 @@ const ACTIONS = [
 
 // 皆為 2026 年公開報導，主題聚焦「推廣觀光 × 促進環保意識」，連結至原始出處。
 const ARTICLES = [
+  {
+    title: "台灣好行大鵬灣琉球線破百萬 旅客獲1年免費乘車券",
+    category: "低碳運具",
+    summary: "台灣好行「大鵬灣琉球線」載客突破百萬人次。這條路線串聯高鐵左營站、東琉線碼頭與大鵬灣，轉乘島上的小琉球線就能不自駕環島慢遊，減少私人運具的碳排放。",
+    source: "中央社",
+    url: "https://www.cna.com.tw/news/aloc/202611240138.aspx",
+    published_at: "2026-11-24"
+  },
+  {
+    title: "小琉球封路護蟹82夜 獲選全球百大綠色目的地故事",
+    category: "生態保育",
+    summary: "在地志工與生態團體在美人洞路段推動夜間封路護蟹，2026 年守護了 82 個夜晚，天數從去年的 11 天大幅延長，這則永續故事並獲選全球百大綠色目的地故事。",
+    source: "中央社",
+    url: "https://www.cna.com.tw/news/aloc/202611050062.aspx",
+    published_at: "2026-11-05"
+  },
+  {
+    title: "2美國籍遊客小琉球摸海龜 涉違反野保法送辦",
+    category: "環境教育",
+    summary: "兩名外籍遊客在花瓶岩觸摸綠蠵龜，遭民眾錄影通報後依違反野生動物保育法送辦。海巡署提醒海龜屬一級保育類動物，不得騷擾或觸摸 —— 這正是「五不原則」存在的理由。",
+    source: "中央社",
+    url: "https://www.cna.com.tw/news/asoc/202610170038.aspx",
+    published_at: "2026-10-17"
+  },
   {
     title: "小琉球發布首支永續旅遊宣導影片 攜手推動無碳島生活 成低碳旅遊新典範",
     category: "永續旅遊",

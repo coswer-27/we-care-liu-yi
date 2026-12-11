@@ -20,11 +20,19 @@ const SHOP_TABS = [
   { id: "ev", label: "電動車出租站", emoji: "🛵", blurb: "以電動機車與電輔自行車取代燃油機車，快充站遍布環島路線。" }
 ];
 
+// 預設路線的點位以景點名稱指定；placeByName 會先精準比對，再退回前綴比對，
+// 所以景點加上括號副標（例如「白沙尾觀光港（碼頭）」）時不會靜默少掉一個點。
 const PRESET_ROUTES = [
   { name: "北岸散步線", emoji: "🚶", modeId: "walk", places: ["白沙尾觀光港", "花瓶岩", "中澳沙灘", "三民老街"] },
-  { name: "西岸夕陽線", emoji: "🚲", modeId: "bike", places: ["三民老街", "肚仔坪潮間帶", "蛤板灣（威尼斯沙灘）", "落日亭"] },
-  { name: "南環生態線", emoji: "⚡", modeId: "electric_scooter", places: ["白沙尾觀光港", "山豬溝", "烏鬼洞", "觀音石", "白燈塔（琉球嶼燈塔）"] },
-  { name: "東岸日出線", emoji: "🚲", modeId: "bike", places: ["白沙尾觀光港", "旭日亭", "紅番石", "龍蝦洞"] }
+  { name: "西岸夕陽線", emoji: "🚲", modeId: "bike", places: ["三民老街", "肚仔坪潮間帶", "蛤板灣", "落日亭"] },
+  { name: "南環生態線", emoji: "⚡", modeId: "electric_scooter", places: ["白沙尾觀光港", "山豬溝", "烏鬼洞", "觀音石", "白燈塔"] },
+  { name: "東岸日出線", emoji: "🚲", modeId: "bike", places: ["白沙尾觀光港", "旭日亭", "紅番石", "龍蝦洞"] },
+  {
+    name: "環島經典線",
+    emoji: "⚡",
+    modeId: "electric_scooter",
+    places: ["白沙尾觀光港", "美人洞", "蛤板灣", "烏鬼洞", "白燈塔", "大福漁港", "龍蝦洞", "中澳沙灘"]
+  }
 ];
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -65,8 +73,20 @@ function placeById(id) {
   return state.home.places.find((place) => place.id === Number(id));
 }
 
+/**
+ * 以名稱找景點。先精準比對，找不到再用前綴比對，
+ * 這樣景點之後加上括號副標（如「白沙尾觀光港（碼頭）」）時，預設路線不會少掉點位。
+ */
 function placeByName(name) {
-  return state.home.places.find((place) => place.name === name);
+  return (
+    state.home.places.find((place) => place.name === name) ||
+    state.home.places.find((place) => place.name.startsWith(name))
+  );
+}
+
+/** 預設路線實際能對應到的景點 id；名稱對不上時就不會被算進去。 */
+function presetPlaceIds(preset) {
+  return preset.places.map((name) => placeByName(name)?.id).filter(Boolean);
 }
 
 function modeById(id) {
@@ -383,7 +403,7 @@ function travelPage() {
           (preset, index) => `
             <button class="preset-chip" type="button" data-preset="${index}">
               <span aria-hidden="true">${esc(preset.emoji)}</span> ${esc(preset.name)}
-              <small>${preset.places.length} 個點</small>
+              <small>${presetPlaceIds(preset).length} 個點</small>
             </button>`
         ).join("")}
       </div>
@@ -776,7 +796,7 @@ function bindRouteBuilder() {
   $$(".preset-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const preset = PRESET_ROUTES[Number(chip.dataset.preset)];
-      const ids = preset.places.map((name) => placeByName(name)?.id).filter(Boolean);
+      const ids = presetPlaceIds(preset);
       if (ids.length < 2) return;
       state.routePoints = ids;
       $("#routeMode").value = preset.modeId;
