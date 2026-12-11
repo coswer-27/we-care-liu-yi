@@ -73,6 +73,20 @@ function send(req, res, status, payload, extraHeaders = {}) {
   res.end(body);
 }
 
+/**
+ * 靜態檔案的快取策略。
+ *
+ * 圖片檔名固定、內容幾乎不會變，可以放心長快取；HTML 與程式碼則必須每次回來問一次，
+ * 否則部署完的前幾分鐘，回訪的使用者還是會拿到舊版。配合 Last-Modified，
+ * 檔案沒改動時伺服器只回 304，不會真的重傳。
+ */
+function cacheControlFor(ext) {
+  if ([".jpg", ".jpeg", ".png", ".webp", ".svg", ".ico"].includes(ext)) {
+    return "public, max-age=604800";
+  }
+  return "no-cache";
+}
+
 function sendStatic(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const requested = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
@@ -82,10 +96,21 @@ function sendStatic(req, res) {
     return false;
   }
 
-  res.writeHead(200, {
-    "Content-Type": mimeTypes[extname(filePath)] || "application/octet-stream",
-    "Cache-Control": extname(filePath) === ".html" ? "no-cache" : "public, max-age=300"
-  });
+  const ext = extname(filePath);
+  const lastModified = statSync(filePath).mtime.toUTCString();
+  const headers = {
+    "Content-Type": mimeTypes[ext] || "application/octet-stream",
+    "Cache-Control": cacheControlFor(ext),
+    "Last-Modified": lastModified
+  };
+
+  if (req.headers["if-modified-since"] === lastModified) {
+    res.writeHead(304, headers);
+    res.end();
+    return true;
+  }
+
+  res.writeHead(200, headers);
   createReadStream(filePath).pipe(res);
   return true;
 }
@@ -381,7 +406,14 @@ async function handle(req, res) {
   // ---------- 靜態檔案 ----------
 
   if (!sendStatic(req, res)) {
-    // 前端是 hash 路由的單頁應用，未知路徑一律回首頁。
+    // 帶副檔名的請求（圖片、樣式、腳本…）找不到就老實回 404。
+    // 若拿首頁 HTML 冒充檔案，缺圖時瀏覽器要先下載整份 HTML 才會判定失敗，
+    // 既浪費流量也拖慢 illustrations.js 的後備插畫。
+    if (extname(pathname)) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Not found");
+    }
+    // 其餘未知路徑屬於 hash 路由的單頁應用，回首頁。
     req.url = "/index.html";
     if (!sendStatic(req, res)) send(req, res, 404, { error: "Page not found" });
   }

@@ -23,6 +23,9 @@ const SHOP_TABS = [
 
 // 預設路線的點位以景點名稱指定；placeByName 會先精準比對，再退回前綴比對，
 // 所以景點加上括號副標（例如「白沙尾觀光港（碼頭）」）時不會靜默少掉一個點。
+/** 四個永續行動分類在沒有照片時，各自對應的後備插畫。 */
+const ACTION_ART = { farm: "shop", bowl: "plastic", cup: "plastic", ev: "route" };
+
 const PRESET_ROUTES = [
   { name: "北岸散步線", emoji: "🚶", modeId: "walk", places: ["白沙尾觀光港", "花瓶岩", "中澳沙灘", "三民老街"] },
   { name: "西岸夕陽線", emoji: "🚲", modeId: "bike", places: ["三民老街", "肚仔坪潮間帶", "蛤板灣", "落日亭"] },
@@ -46,33 +49,72 @@ function esc(value) {
   );
 }
 
+const FALLBACK_ART = { card: cardArt, article: articleArt, place: placeArt };
+
 /**
- * 照片框。照片載入失敗（例如還沒放檔案）時，會自動換成 illustrations.js 的向量插畫，
- * 所以素材可以一張一張補，不會出現破圖。
+ * 照片框。插畫永遠先畫在底層，照片載入成功後才疊上去。
+ *
+ * 一開始的寫法是反過來的（先放 <img>，載入失敗才換插畫），但那要靠 error 事件，
+ * 而 loading="lazy" 的圖只要沒進入視窗就不會發出任何事件，使用者會看到空白框。
+ * 現在不論照片存不存在、有沒有被延遲載入，至少都看得到插畫。
  */
-function artFigure(file, fallback, alt = "", eager = false) {
-  const src = `images/${encodeURIComponent(file)}`;
+function artFigure(file, fallback, alt = "", eager = false, shape = "") {
+  const [kind, key] = fallback.split(":");
+  const art = (FALLBACK_ART[kind] || placeArt)(key);
   return `
-    <div class="art-frame">
-      <img src="${esc(src)}" alt="${esc(alt)}" data-art-fallback="${esc(fallback)}"
-           loading="${eager ? "eager" : "lazy"}" decoding="async" />
+    <div class="art-frame${shape ? ` art-${shape}` : ""}"
+         data-photo="images/${esc(encodeURIComponent(file))}"
+         data-photo-alt="${esc(alt)}"${eager ? ' data-photo-eager="1"' : ""}>
+      <div class="art-fallback">${art}</div>
     </div>`;
 }
 
-const FALLBACK_ART = { card: cardArt, article: articleArt, place: placeArt };
+/** 距離視窗多遠就開始預載照片。 */
+const PHOTO_PRELOAD_MARGIN = 500;
+let pendingPhotoFrames = new Set();
+let photoSweepQueued = false;
 
-function bindArtFallbacks() {
-  $$("img[data-art-fallback]").forEach((img) => {
-    img.addEventListener(
-      "error",
-      () => {
-        const [kind, key] = img.dataset.artFallback.split(":");
-        const frame = img.closest(".art-frame");
-        if (frame) frame.innerHTML = (FALLBACK_ART[kind] || placeArt)(key);
-      },
-      { once: true }
-    );
+function upgradeArtFrame(frame) {
+  if (frame.dataset.photoDone) return;
+  frame.dataset.photoDone = "1";
+
+  const photo = new Image();
+  photo.decoding = "async";
+  photo.alt = frame.dataset.photoAlt || "";
+  // 載入成功才疊上去；檔案不存在就什麼都不做，底下的插畫繼續留著。
+  photo.addEventListener("load", () => frame.appendChild(photo), { once: true });
+  photo.src = frame.dataset.photo;
+}
+
+/** 掃一次目前接近視窗的照片框。用 getBoundingClientRect 而不是 IntersectionObserver，
+ *  因為後者在部分內嵌瀏覽器環境不會觸發，照片就永遠不會出現。 */
+function sweepArtPhotos() {
+  photoSweepQueued = false;
+  for (const frame of [...pendingPhotoFrames]) {
+    const rect = frame.getBoundingClientRect();
+    if (rect.top < window.innerHeight + PHOTO_PRELOAD_MARGIN && rect.bottom > -PHOTO_PRELOAD_MARGIN) {
+      pendingPhotoFrames.delete(frame);
+      upgradeArtFrame(frame);
+    }
+  }
+}
+
+function queueArtSweep() {
+  if (photoSweepQueued) return;
+  photoSweepQueued = true;
+  requestAnimationFrame(sweepArtPhotos);
+}
+
+/** 把實際存在的照片疊到插畫上。每次重新 render 後呼叫。 */
+function upgradeArtPhotos() {
+  pendingPhotoFrames = new Set($$(".art-frame[data-photo]"));
+  pendingPhotoFrames.forEach((frame) => {
+    if (frame.dataset.photoEager) {
+      pendingPhotoFrames.delete(frame);
+      upgradeArtFrame(frame);
+    }
   });
+  sweepArtPhotos();
 }
 
 async function api(path, options = {}) {
@@ -206,6 +248,24 @@ async function paintRouteMap(containerId, result) {
   });
 }
 
+/** 景點照片的檔名：去掉名稱裡的括號副標，例如「蛤板灣（威尼斯沙灘）」→ place-蛤板灣.jpg */
+function placePhotoFile(place) {
+  return `place-${place.name.replace(/（.*?）/g, "").trim()}.jpg`;
+}
+
+function placeCard(place) {
+  return `
+    <article class="place-card">
+      ${artFigure(placePhotoFile(place), `place:${place.category}`, `${place.name}`)}
+      <div class="place-body">
+        <span class="place-emoji" aria-hidden="true">${esc(place.emoji)}</span>
+        <strong>${esc(place.name)}</strong>
+        <p>${esc(place.description)}</p>
+      </div>
+    </article>
+  `;
+}
+
 function shopCard(shop) {
   const tags = shop.tags
     .split(",")
@@ -322,14 +382,7 @@ function homePage() {
         ${highlights
           .map(
             (place) => `
-              <article class="place-card">
-                <div class="art-frame">${placeArt(place.category)}</div>
-                <div class="place-body">
-                  <span class="place-emoji" aria-hidden="true">${esc(place.emoji)}</span>
-                  <strong>${esc(place.name)}</strong>
-                  <p>${esc(place.description)}</p>
-                </div>
-              </article>`
+${placeCard(place)}`
           )
           .join("")}
       </div>
@@ -380,6 +433,14 @@ function aboutPage() {
         <p>點選地圖上的標記可以查看景點說明。</p>
       </div>
       <div class="map-frame" id="aboutMap"></div>
+    </section>
+
+    <section class="content-band">
+      <div class="section-heading">
+        <h2>島上 ${state.home.places.length} 個景點</h2>
+        <p>這些點位都可以用於碳足跡計算與低碳路線規劃。</p>
+      </div>
+      <div class="place-grid">${state.home.places.map(placeCard).join("")}</div>
     </section>
   `;
 }
@@ -509,6 +570,7 @@ function actionsPage() {
 function shopSection(tab) {
   const shops = state.home.shops.filter((shop) => shop.category === tab.id);
   return `
+    ${artFigure(`action-${tab.id}.jpg`, `card:${ACTION_ART[tab.id]}`, "", true, "banner")}
     <div class="section-heading">
       <h2>${esc(tab.emoji)} ${esc(tab.label)}</h2>
       <p>${esc(tab.blurb)}</p>
@@ -556,6 +618,7 @@ function turtlePage() {
         <h1>🐢 海龜養成計畫</h1>
         <p>把每一趟低碳旅程與減塑行動，變成一隻海龜的成長紀錄。</p>
       </section>
+      ${artFigure("turtle-hero.jpg", "card:turtle", "", true, "banner")}
       <section class="panel gate">
         <span class="gate-emoji" aria-hidden="true">🥚</span>
         <h2>需要登入才能開始養成</h2>
@@ -575,6 +638,7 @@ function turtlePage() {
       <h1>🐢 海龜養成計畫</h1>
       <p>${esc(state.user.displayName)}，歡迎回來。</p>
     </section>
+    ${artFigure("turtle-hero.jpg", "card:turtle", "", true, "banner")}
     <section class="panel" id="turtlePanel"><p class="empty">載入中…</p></section>
   `;
 }
@@ -1060,7 +1124,7 @@ async function render() {
   });
   document.body.classList.remove("nav-open");
   $("#navToggle").setAttribute("aria-expanded", "false");
-  bindArtFallbacks();
+  upgradeArtPhotos();
 
   if (route === "/travel") {
     bindCarbonForm();
@@ -1094,6 +1158,10 @@ function bindChrome() {
     $("#view").focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  // 捲動與改變視窗大小時，再把新進入視野的照片補上。
+  window.addEventListener("scroll", queueArtSweep, { passive: true });
+  window.addEventListener("resize", queueArtSweep, { passive: true });
 }
 
 async function boot() {
