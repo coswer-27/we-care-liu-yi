@@ -324,42 +324,233 @@ export function articleArt(category) {
 
 // ---------------------------------------------------------------- 景點縮圖
 
-const PLACE_SCENES = {
-  beach: (id) => `${backdrop(id, { horizon: 92, sand: true })}${turtle(228, 118, 0.8)}
-    <path d="M44 150 q10 -12 20 0" stroke="${C.sandShade}" stroke-width="3" fill="none" />`,
-  landmark: (id) => `${backdrop(id, { horizon: 108 })}
-    <path d="M110 112 q24 -56 54 -56 q30 0 52 56 Z" fill="${C.rock}" />
-    <path d="M110 112 q18 -40 42 -48 Z" fill="${C.rockDark}" opacity="0.5" />
-    <path d="M134 60 q14 -22 30 -6 q14 14 2 22 Z" fill="${C.landMid}" />`,
-  trail: (id) => `${backdrop(id, { horizon: 104 })}
-    <path d="M-10 176 q100 -34 160 -46 q70 -14 180 -30" stroke="${C.sandShade}" stroke-width="18" fill="none" stroke-linecap="round" />
-    <path d="M44 150 q10 -34 28 -34 q20 0 24 34 Z" fill="${C.landDark}" />
-    <path d="M232 128 q10 -30 26 -30 q18 0 22 30 Z" fill="${C.landMid}" />`,
-  forest: (id) => `${backdrop(id, { horizon: 112 })}
-    <path d="M70 150 q14 -46 36 -46 q24 0 36 46 Z" fill="${C.landDark}" />
-    <path d="M180 156 q12 -40 30 -40 q20 0 30 40 Z" fill="${C.landMid}" />
-    <rect x="100" y="146" width="8" height="18" fill="${C.rockDark}" />`,
-  viewpoint: (id) => `${backdrop(id, { horizon: 96 })}
-    <circle cx="252" cy="44" r="24" fill="${C.sun}" />
-    <path d="M86 150 h108 l-10 -22 h-88 Z" fill="${C.sandShade}" />
-    <path d="M96 128 v-26 M184 128 v-26 M86 102 h108 l-12 -16 h-84 Z" stroke="${C.rockDark}" stroke-width="5" fill="${C.red}" />`,
-  intertidal: (id) => `${backdrop(id, { horizon: 84, sand: true })}${coral(96, 158, 1.5)}${coral(214, 162, 1.2)}${fish(160, 112, 1.2, C.coralC)}`,
-  port: (id) => `${backdrop(id, { horizon: 104 })}
-    <path d="M60 136 h200 l-18 28 h-164 Z" fill="${C.white}" />
-    <rect x="128" y="96" width="60" height="40" rx="4" fill="${C.seaLight}" />
-    <path d="M152 96 v-30 h8 v30 M140 72 h32" stroke="${C.rockDark}" stroke-width="5" fill="none" />`,
-  culture: (id) => `${backdrop(id, { horizon: 112 })}
-    <rect x="96" y="104" width="128" height="52" fill="${C.white}" />
-    <path d="M84 104 h152 l-20 -26 h-112 Z" fill="${C.red}" />
-    <rect x="148" y="124" width="24" height="32" fill="${C.coralB}" />`,
-  shopping: (id) => `${backdrop(id, { horizon: 116 })}
-    <rect x="104" y="98" width="112" height="58" rx="5" fill="${C.white}" />
-    <path d="M96 98 h128 l-12 -22 h-104 Z" fill="${C.coralA}" />
-    <path d="M142 156 v-34 h36 v34" fill="${C.seaLight}" opacity="0.7" />`
+
+/**
+ * 景點縮圖是正式視覺（團隊評估 23 個點位拍不到照片），所以這裡比其他插畫講究一些：
+ *
+ * - 以景點名稱當亂數種子，讓太陽位置、雲、海浪相位、地平線高度各自不同，
+ *   23 張並排時不會看起來像同一張。
+ * - 名稱含「落日」用夕陽色盤、「旭日」用晨曦色盤，其餘為白天。
+ */
+
+const SKIES = {
+  day: { top: "#8fd3f4", low: "#e6f6fb", sun: "#ffd978", glow: "#ffe9a8", seaTop: "#4fc8cb", seaLow: "#07546a", cloud: "#ffffff" },
+  sunrise: { top: "#ffc89b", low: "#fff2e2", sun: "#ff9f5a", glow: "#ffd2a0", seaTop: "#63bfc3", seaLow: "#0c5566", cloud: "#fff2e6" },
+  sunset: { top: "#f58f6e", low: "#ffd9b8", sun: "#ff7a4d", glow: "#ffb183", seaTop: "#3e9fae", seaLow: "#083f57", cloud: "#ffe2cd" }
 };
 
-export function placeArt(category) {
+function hashString(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** 以種子產生可重現的亂數序列，保證同一個景點每次畫出來都一樣。 */
+function seededRandom(seed) {
+  let state = seed || 1;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function skyFor(name) {
+  if (name.includes("落日")) return SKIES.sunset;
+  if (name.includes("旭日")) return SKIES.sunrise;
+  return SKIES.day;
+}
+
+/** 有變化的天空與海：太陽、雲、浪的位置都由種子決定。 */
+function sceneBackdrop(id, sky, rand, horizon) {
+  const sunX = 40 + Math.round(rand() * 240);
+  const sunR = 16 + Math.round(rand() * 10);
+  const cloudA = 30 + Math.round(rand() * 120);
+  const cloudB = 150 + Math.round(rand() * 140);
+  const cloudY = 26 + Math.round(rand() * 20);
+  const wave = Math.round(rand() * 40);
+
+  return `
+    <defs>
+      <linearGradient id="sky${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${sky.top}" />
+        <stop offset="1" stop-color="${sky.low}" />
+      </linearGradient>
+      <linearGradient id="sea${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${sky.seaTop}" />
+        <stop offset="1" stop-color="${sky.seaLow}" />
+      </linearGradient>
+      <radialGradient id="glow${id}" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="${sky.glow}" stop-opacity="0.9" />
+        <stop offset="1" stop-color="${sky.glow}" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+
+    <rect width="320" height="180" fill="url(#sky${id})" />
+    <circle cx="${sunX}" cy="${28 + Math.round(rand() * 14)}" r="${sunR * 2.6}" fill="url(#glow${id})" />
+    <circle cx="${sunX}" cy="${28 + Math.round(rand() * 14)}" r="${sunR}" fill="${sky.sun}" />
+
+    <g fill="${sky.cloud}" opacity="0.8">
+      <ellipse cx="${cloudA}" cy="${cloudY}" rx="${24 + rand() * 18}" ry="9" />
+      <ellipse cx="${cloudA + 22}" cy="${cloudY - 5}" rx="${16 + rand() * 10}" ry="7" />
+      <ellipse cx="${cloudB}" cy="${cloudY + 12}" rx="${20 + rand() * 16}" ry="8" />
+    </g>
+
+    <path d="M${190 + wave} ${horizon} q30 -22 62 -4 q20 -12 44 4 Z" fill="${C.landMid}" opacity="0.45" />
+    <rect y="${horizon}" width="320" height="${180 - horizon}" fill="url(#sea${id})" />
+    <path d="M${-wave} ${horizon + 9} q36 -8 72 0 t72 0 t72 0 t72 0 t72 0 v9 H0 Z" fill="${C.foam}" opacity="0.38" />
+    <path d="M${-wave / 2} ${horizon + 24} q46 -7 92 0 t92 0 t92 0 t92 0 v8 H0 Z" fill="${C.foam}" opacity="0.2" />
+  `;
+}
+
+/** 各類景點的前景主體。rand 讓同類不同景點也有些微差異。 */
+const PLACE_MOTIFS = {
+  // 碼頭：棧橋、繫船柱與小船
+  port: (sky, rand) => `
+    <path d="M0 150 h168 v8 H0 Z" fill="${C.sandShade}" />
+    <path d="M24 158 v16 M62 158 v16 M100 158 v16 M138 158 v16" stroke="${C.rockDark}" stroke-width="6" />
+    <rect x="150" y="128" width="14" height="22" rx="4" fill="${C.rockDark}" />
+    <g transform="translate(${220 + rand() * 30} 136)">
+      <path d="M-30 0 h60 l-10 16 h-40 Z" fill="${C.white}" />
+      <rect x="-12" y="-18" width="24" height="18" rx="3" fill="${C.seaLight}" />
+      <path d="M0 -18 v-16 h14 l-14 10" fill="${C.red}" />
+    </g>`,
+
+  // 免稅商店等商業設施：遮陽棚店面
+  shopping: (sky, rand) => `
+    <rect x="86" y="96" width="148" height="66" rx="6" fill="${C.white}" />
+    <path d="M78 96 h164 l-16 -26 h-132 Z" fill="${C.coralA}" />
+    <path d="M94 70 h26 v26 h-26 Z M146 70 h26 v26 h-26 Z M198 70 h26 v26 h-26 Z" fill="${C.white}" opacity="0.5" />
+    <rect x="140" y="118" width="40" height="44" rx="3" fill="${C.seaLight}" opacity="0.65" />
+    <circle cx="110" cy="130" r="10" fill="${C.coralB}" />
+    <circle cx="210" cy="130" r="10" fill="${C.landMid}" />`,
+
+  // 老街、廟宇：翹脊屋頂
+  culture: (sky, rand) => `
+    <rect x="94" y="110" width="132" height="54" fill="${C.white}" />
+    <path d="M80 110 h160 l-22 -28 h-116 Z" fill="${C.red}" />
+    <path d="M74 110 q10 -10 14 0 Z M232 110 q10 -10 14 0 Z" fill="${C.red}" />
+    <rect x="146" y="128" width="28" height="36" rx="2" fill="${C.coralB}" />
+    <circle cx="160" cy="96" r="5" fill="${C.sun}" />
+    <path d="M104 128 h22 v20 h-22 Z M194 128 h22 v20 h-22 Z" fill="${C.seaLight}" opacity="0.6" />`,
+
+  // 地標：海蝕柱（小琉球最具代表的礁岩地景）
+  landmark: (sky, rand) => `
+    <g transform="translate(${150 + rand() * 24} 0)">
+      <path d="M-26 150 q-6 -36 10 -46 q-22 -6 -16 -22 q6 -18 34 -16 q30 2 32 20 q2 14 -16 18 q16 10 10 46 Z" fill="${C.rock}" />
+      <path d="M-26 150 q-4 -30 8 -42 q-14 -4 -10 -18 Z" fill="${C.rockDark}" opacity="0.45" />
+      <path d="M-10 68 q10 -16 24 -6 q12 10 0 16 Z" fill="${C.landMid}" />
+      <path d="M8 66 q8 -12 18 -4" stroke="${C.landDark}" stroke-width="3" fill="none" />
+    </g>
+    <path d="M0 162 q40 -8 80 0 t80 0 t80 0 t80 0 v18 H0 Z" fill="${C.foam}" opacity="0.3" />`,
+
+  // 沙灘：沙丘、海龜爬痕與海龜
+  beach: (sky, rand) => `
+    <path d="M0 140 q70 -18 150 -6 q86 12 170 -10 v56 H0 Z" fill="${C.sand}" />
+    <path d="M0 152 q70 -14 150 -4 q86 10 170 -8" stroke="${C.sandShade}" stroke-width="2.5" fill="none" opacity="0.8" />
+    <path d="M${40 + rand() * 40} 176 q10 -14 4 -28 M${56 + rand() * 40} 174 q-8 -12 -2 -26"
+          stroke="${C.sandShade}" stroke-width="3" fill="none" stroke-linecap="round" />
+    ${turtle(236, 152, 0.8)}`,
+
+  // 步道：沿海小徑與林木
+  trail: (sky, rand) => `
+    <path d="M-10 180 q90 -30 150 -44 q70 -16 190 -34" stroke="${C.sandShade}" stroke-width="20"
+          fill="none" stroke-linecap="round" />
+    <path d="M-10 180 q90 -30 150 -44 q70 -16 190 -34" stroke="${C.sand}" stroke-width="12" fill="none" stroke-linecap="round" />
+    <path d="M${30 + rand() * 20} 150 q10 -32 26 -32 q18 0 24 32 Z" fill="${C.landDark}" />
+    <path d="M${220 + rand() * 24} 124 q9 -28 24 -28 q17 0 21 28 Z" fill="${C.landMid}" />
+    <path d="M110 134 q8 -22 20 -22 q14 0 18 22 Z" fill="${C.landMid}" opacity="0.85" />`,
+
+  // 森林、生態廊道：層疊樹冠
+  forest: (sky, rand) => `
+    <path d="M0 156 q46 -14 96 -4 q58 12 124 -6 q54 -14 100 -2 v36 H0 Z" fill="${C.landDark}" opacity="0.35" />
+    <g>
+      <path d="M${44 + rand() * 16} 158 q14 -48 36 -48 q24 0 36 48 Z" fill="${C.landDark}" />
+      <path d="M${150 + rand() * 20} 164 q12 -40 32 -40 q22 0 30 40 Z" fill="${C.landMid}" />
+      <path d="M238 160 q10 -32 26 -32 q18 0 24 32 Z" fill="${C.landDark}" opacity="0.8" />
+    </g>
+    <rect x="74" y="152" width="9" height="20" fill="${C.rockDark}" />
+    <rect x="178" y="158" width="8" height="16" fill="${C.rockDark}" />`,
+
+  // 觀景亭：崖上涼亭
+  viewpoint: (sky, rand) => `
+    <path d="M0 150 q60 -30 130 -22 q80 10 190 -12 v64 H0 Z" fill="${C.landMid}" />
+    <path d="M0 162 q60 -24 130 -16 q80 10 190 -10 v44 H0 Z" fill="${C.landDark}" opacity="0.45" />
+    <g transform="translate(${140 + rand() * 40} 104)">
+      <path d="M-34 0 h68 l-16 -22 h-36 Z" fill="${C.red}" />
+      <path d="M-38 0 q6 -8 10 0 Z M38 0 q-6 -8 -10 0 Z" fill="${C.red}" />
+      <rect x="-26" y="0" width="5" height="30" fill="${C.white}" />
+      <rect x="21" y="0" width="5" height="30" fill="${C.white}" />
+      <rect x="-28" y="28" width="56" height="5" rx="2" fill="${C.white}" />
+    </g>`,
+
+  // 燈塔
+  lighthouse: (sky, rand) => `
+    <path d="M0 150 q54 -34 116 -26 q74 10 204 -10 v66 H0 Z" fill="${C.landMid}" />
+    <path d="M0 162 q54 -26 116 -18 q74 10 204 -12 v48 H0 Z" fill="${C.landDark}" opacity="0.4" />
+    ${lighthouse(140 + Math.round(rand() * 40), 136, 1.5)}`,
+
+  // 百年老榕樹：寬樹冠與氣根
+  banyan: (sky, rand) => `
+    <path d="M0 146 q70 -14 150 -4 q80 10 170 -8 v52 H0 Z" fill="${C.landMid}" />
+    <g transform="translate(${146 + rand() * 24} 0)">
+      <rect x="-11" y="96" width="22" height="52" fill="#7a5a3c" />
+      <path d="M-11 120 q-16 14 -13 28 M11 116 q17 16 13 32 M-4 128 q-8 10 -6 20" stroke="#7a5a3c"
+            stroke-width="4" fill="none" stroke-linecap="round" />
+      <ellipse cx="0" cy="84" rx="72" ry="34" fill="${C.landDark}" />
+      <ellipse cx="-34" cy="74" rx="36" ry="24" fill="${C.landMid}" />
+      <ellipse cx="32" cy="76" rx="34" ry="22" fill="${C.landMid}" />
+      <ellipse cx="0" cy="62" rx="30" ry="20" fill="${C.landLight}" opacity="0.8" />
+    </g>`,
+
+  // 海蝕溝、海蝕洞
+  seacave: (sky, rand) => `
+    <path d="M0 108 q58 -16 110 -4 q64 14 210 -8 v84 H0 Z" fill="${C.rock}" />
+    <path d="M0 126 q58 -12 110 -2 q64 12 210 -8 v64 H0 Z" fill="${C.rockDark}" opacity="0.35" />
+    <path d="M${96 + rand() * 40} 180 q0 -46 30 -46 q30 0 30 46 Z" fill="${C.seaDeep}" />
+    <path d="M0 168 q40 -8 80 0 t80 0 t80 0 t80 0 v12 H0 Z" fill="${C.foam}" opacity="0.45" />
+    ${coral(272, 174, 1)}`,
+
+  // 潮間帶：退潮後的礁岩潮池
+  intertidal: (sky, rand) => `
+    <path d="M0 128 q60 -12 120 -2 q70 12 200 -6 v60 H0 Z" fill="${C.rock}" opacity="0.75" />
+    <ellipse cx="${70 + rand() * 30}" cy="150" rx="34" ry="12" fill="${C.seaLight}" opacity="0.85" />
+    <ellipse cx="${200 + rand() * 30}" cy="162" rx="40" ry="13" fill="${C.seaLight}" opacity="0.75" />
+    <ellipse cx="150" cy="138" rx="22" ry="8" fill="${C.foam}" opacity="0.7" />
+    ${coral(54, 142, 1.1)}
+    ${coral(252, 152, 0.9)}
+    ${fish(96, 150, 0.9, C.coralC)}
+    <circle cx="214" cy="160" r="5" fill="${C.coralB}" />
+    <path d="M214 155 v-7 M214 165 v7 M209 160 h-7 M219 160 h7" stroke="${C.coralB}" stroke-width="2" />`
+};
+
+/**
+ * 有些景點雖然同屬 landmark，長相卻完全不同（燈塔不該畫成礁岩）。
+ * 名稱命中這裡的關鍵字時，優先用專屬的主體。
+ */
+const NAME_MOTIFS = [
+  [/燈塔/, "lighthouse"],
+  [/榕樹|老樹/, "banyan"],
+  [/龍蝦洞|海蝕/, "seacave"]
+];
+
+function motifFor(category, name) {
+  const matched = NAME_MOTIFS.find(([pattern]) => pattern.test(name));
+  const key = matched ? matched[1] : category;
+  return PLACE_MOTIFS[key] || PLACE_MOTIFS.landmark;
+}
+
+export function placeArt(category, name = "") {
   const id = uid();
-  const scene = (PLACE_SCENES[category] || PLACE_SCENES.landmark)(id);
-  return `<svg class="place-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scene}</svg>`;
+  const rand = seededRandom(hashString(name || category));
+  const sky = skyFor(name);
+  const horizon = 96 + Math.round(rand() * 20);
+  const motif = motifFor(category, name)(sky, rand);
+
+  return `<svg class="place-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    ${sceneBackdrop(id, sky, rand, horizon)}
+    ${motif}
+  </svg>`;
 }

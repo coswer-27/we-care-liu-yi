@@ -248,15 +248,15 @@ async function paintRouteMap(containerId, result) {
   });
 }
 
-/** 景點照片的檔名：去掉名稱裡的括號副標，例如「蛤板灣（威尼斯沙灘）」→ place-蛤板灣.jpg */
-function placePhotoFile(place) {
-  return `place-${place.name.replace(/（.*?）/g, "").trim()}.jpg`;
-}
-
+/**
+ * 景點卡。景點沒有照片素材（團隊評估拍不到 23 個點），所以這裡直接畫插畫，
+ * 不走 artFigure 的照片探測 —— 否則每開一次「關於小琉球」就會多打 23 個 404。
+ * 日後若真的拿到照片，改回 artFigure(`place-${名稱}.jpg`, `place:${category}`) 即可。
+ */
 function placeCard(place) {
   return `
     <article class="place-card">
-      ${artFigure(placePhotoFile(place), `place:${place.category}`, `${place.name}`)}
+      <div class="art-frame"><div class="art-fallback">${placeArt(place.category, place.name)}</div></div>
       <div class="place-body">
         <span class="place-emoji" aria-hidden="true">${esc(place.emoji)}</span>
         <strong>${esc(place.name)}</strong>

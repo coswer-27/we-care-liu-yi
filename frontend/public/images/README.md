@@ -28,8 +28,16 @@
 `news-低碳運具.jpg`、`news-永續旅遊.jpg`、`news-責任旅遊.jpg`、`news-環境教育.jpg`、
 `news-島嶼風貌.jpg`
 
-### 景點照片（800×600，可選）
-`place-<景點名稱>.jpg`，例如 `place-花瓶岩.jpg`、`place-美人洞.jpg`。
+### 景點照片 — 不做
+團隊評估 23 個點位拍不到，景點一律使用 `illustrations.js` 的向量插畫，
+不再探測 `place-*.jpg`。日後若真的取得照片，改 `app.js` 的 `placeCard()` 即可。
+
+### 永續行動分頁橫幅（1200×400）— 4 張
+`action-farm.jpg`（在地小農店家）、`action-bowl.jpg`（咕咕碗租借點）、
+`action-cup.jpg`（琉行杯租借點）、`action-ev.jpg`（電動車出租站）
+
+### 海龜養成計畫橫幅（1200×400）— 1 張
+`turtle-hero.jpg`
 
 ## 規格
 - 格式 JPG 或 WebP
