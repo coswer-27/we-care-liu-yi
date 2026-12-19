@@ -201,13 +201,13 @@ body.nav-open .primary-nav {
   display: flex;
 }
 
-.primary-nav a {
+.primary-nav a:not(.btn) {
   padding: 0.7rem 0.6rem;
   border-radius: var(--radius-sm);
   color: var(--ink-700);
   font-weight: 500;
 }
-.primary-nav a:hover {
+.primary-nav a:not(.btn):hover {
   background: var(--ocean-50);
   text-decoration: none;
 }
@@ -263,7 +263,7 @@ body.nav-open .primary-nav {
     max-height: none;
     overflow: visible;
   }
-  .primary-nav a {
+  .primary-nav a:not(.btn) {
     padding: 0.45rem 0.6rem;
     font-size: 0.92rem;
   }
