@@ -40,8 +40,16 @@ const SHOPS = [
   { name: "琉球鄉農會", category: "farm", type: "在地農產", description: "販售在地與屏東小農蔬果、加工品，食物里程短。", address: "屏東縣琉球鄉本福村民生路 3 號", phone: "08-861-2016", hours: "08:00–17:00", lat: 22.35057, lng: 120.37976, tags: "在地農產,短程運輸,責任消費" },
   { name: "QQ妹傳統手工麻花捲", category: "farm", type: "🍪 在地食品", description: "傳統手工製作的麻花捲，可自備容器裝盛減少包裝。", address: "屏東縣琉球鄉漁福村三民路 112 號", phone: "", hours: "09:00–21:00", lat: 22.34993, lng: 120.38660, tags: "在地食品,手工製作,自備容器" },
   { name: "小琉球有鱻鬼頭刀魚乾", category: "farm", type: "🐟 漁產加工", description: "以在地漁獲製作的鬼頭刀魚乾，支持島上漁業。", address: "屏東縣琉球鄉漁福村三民路 117-6 號", phone: "", hours: "09:00–20:00", lat: 22.34816, lng: 120.38744, tags: "在地漁產,漁產加工,友善海洋" },
-  { name: "蜜仔蕃薯糖", category: "farm", type: "🍠 地方特產", description: "白沙觀光港內的地方特產店，也是琉行杯的合作店家。", address: "屏東縣琉球鄉白沙觀光港 4 號商店", phone: "", hours: "08:00–18:00", lat: 22.35230, lng: 120.38430, tags: "地方特產,在地食品,琉行杯合作" },
+  { name: "蜜仔蕃薯糖", category: "farm", type: "🍠 地方特產", description: "白沙觀光港邊的地方特產店，也是琉行杯的合作店家。", address: "屏東縣琉球鄉三民路（白沙尾觀光港旁）", phone: "", hours: "08:00–18:00", lat: 22.35193, lng: 120.38431, tags: "地方特產,在地食品,琉行杯合作" },
   { name: "龍興行", category: "farm", type: "🐟 在地海產", description: "在地食品與海產，販售島上與周邊海域的漁產加工品。", address: "屏東縣琉球鄉（詳細地址待補）", phone: "", hours: "", lat: 22.35180, lng: 120.38270, tags: "在地海產,在地食品" },
+
+  // 以下五家由 OpenStreetMap 的店家圖資查得（名稱與座標皆為實地登記資料），
+  // 營業時間尚未查證，先留空，待與店家確認後補上。
+  { name: "王老師手工麻花捲", category: "farm", type: "🍪 在地食品", description: "島上麻花捲的創始店之一，現做現炸的傳統手工點心。", address: "屏東縣琉球鄉三民路 84 號", phone: "", hours: "", lat: 22.34882, lng: 120.38775, tags: "在地食品,手工製作,伴手禮" },
+  { name: "寶哥傳奇故事館烘炸麻花卷", category: "farm", type: "🍪 在地食品", description: "結合故事館的麻花捲工坊，可看到製作過程。", address: "屏東縣琉球鄉杉板路", phone: "", hours: "", lat: 22.34141, lng: 120.36894, tags: "在地食品,觀光工廠,伴手禮" },
+  { name: "鄭記琉球香腸", category: "farm", type: "🌭 在地食品", description: "島上香腸的老字號，整條不分段是當地吃法。", address: "屏東縣琉球鄉中山路", phone: "", hours: "", lat: 22.35151, lng: 120.38144, tags: "在地食品,在地口味,伴手禮" },
+  { name: "秀記香腸店", category: "farm", type: "🌭 在地食品", description: "民生路上的在地香腸店，走過路過常聞到炭烤香。", address: "屏東縣琉球鄉民生路", phone: "", hours: "", lat: 22.35301, lng: 120.38138, tags: "在地食品,在地口味" },
+  { name: "好客多生鮮超市", category: "farm", type: "🥬 生鮮雜貨", description: "島上少數的生鮮超市，自備購物袋可減少包裝。", address: "屏東縣琉球鄉中山路 83-5 號", phone: "", hours: "", lat: 22.35058, lng: 120.37978, tags: "生鮮,自備袋,減塑" },
 
   // 咕咕碗（環保餐盒）租借點。可甲地借、乙地還。
   { name: "咕咕碗租借站 — 白沙尾遊客中心", category: "bowl", type: "環保餐盒租借", description: "上島第一站即可借用環保餐盒，離島前歸還。", address: "屏東縣琉球鄉白沙尾觀光港旁", phone: "", hours: "08:00–17:00", lat: 22.35245, lng: 120.38420, tags: "環保餐盒,甲地借乙地還,免押金" },
